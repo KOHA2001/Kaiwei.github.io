@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unified Reduction · 三维晶格与基矢 · 右手坐标系</title>
+<style>
+*{box-sizing:border-box}html{--ink:#162e41;--muted:#4c6476;--blue:#155da2;--orange:#cb490d;--violet:#79449c;--line:#cedae1;--thin:#e2e8ec;--wash:#f4f7fa;color:var(--ink);background:white;font-family:Inter,Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:14px;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+body{margin:0 auto;width:94%;max-width:1500px;padding:0 0 24px}
+button,select,input{font:inherit;color:inherit;accent-color:var(--blue);cursor:pointer}
+button,select{background:white;border:1px solid var(--line);border-radius:5px;padding:6px 10px;line-height:1.3}
+button{display:inline-flex;align-items:center;justify-content:center;height:32px;gap:5px;white-space:nowrap}
+button:hover,select:hover{background:var(--wash);border-color:#88a6b9}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid #618ebd;outline-offset:2px}
+button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75}
+button:active{background:#e7f1fb}button:disabled{opacity:.48;cursor:default}
+header,.top,.row,.inline,.legend,.tools,.toggles,.meta,.stage,.lab,.range,.symbol,.controls,.contact{display:flex;align-items:center}
+header{justify-content:space-between;padding:14px 0 13px;border-bottom:1px solid #98adbd;gap:16px}
+.logo{font-weight:700;letter-spacing:.14em;font-size:13px;gap:11px;white-space:nowrap}
+.logo svg{width:31px;height:32px}.logo span{display:inline-block;border-left:1px solid var(--line);padding-left:15px;margin-left:3px;color:var(--muted);font-weight:500;letter-spacing:.06em}
+.jump{gap:6px}select{height:34px;width:310px;max-width:48vw;font-size:14px;border-color:#b7c8d2}
+.icon{width:34px;height:34px;padding:0}.icon svg{height:17px;width:17px}
+.top{justify-content:space-between;gap:8px 22px;flex-wrap:wrap;padding:18px 0 16px}
+.meta{gap:15px;flex-wrap:wrap}.meta h1{font-size:28px;line-height:1;margin:0;letter-spacing:-.018em}.path{font-size:18px;white-space:nowrap;letter-spacing:.065em}.path span{text-decoration:overline;text-decoration-thickness:1px}
+#subtitle{font-size:17px;color:var(--muted);font-weight:500}
+#period{font:italic 19px Georgia,serif;color:var(--blue);border-left:1px solid var(--line);padding-left:16px}#period b{font:600 18px Arial,sans-serif}
+.tools{font-size:13px;gap:7px;color:var(--muted)}
+.tools button{height:30px;line-height:1.1}.tools .icon{width:31px}
+label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}
+label input[type=checkbox]{width:15px;height:15px;margin:0;flex-shrink:0}
+.tools label{margin-right:7px}
+.plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.view:first-child{border-right:1px solid var(--line)}
+.view{min-width:0;padding:0 12px 6px;position:relative}
+.view:first-child{padding-left:0}.view:last-child{padding-right:0}
+.lab{padding:12px 6px 2px;gap:10px;line-height:1.3}
+.lab strong{font-size:15px;font-weight:600}
+.lab .index{font:bold 13px/1.1 Arial,sans-serif;border-right:1px solid var(--line);padding-right:10px;color:#496475}
+.lab output{font:italic 17px/1.1 Georgia,serif;margin-left:auto}
+.legend{flex-wrap:wrap;gap:8px 17px;color:var(--muted);font-size:13px}
+#atoms{padding:0 7px;justify-content:flex-start}
+#atoms .symbol{gap:8px}
+.sphere{display:inline-block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 32% 25%,#fff9 0%,#fff1 36%,#0000 49%,#0005 105%),var(--col);border:1px solid #0001}
+.sphere.anchor{box-shadow:0 0 0 1.7px white,0 0 0 2.7px #405b72}
+.arrow{width:23px;height:2px;display:inline-block;position:relative;background:currentColor;top:-1px}
+.arrow:after{content:"";position:absolute;right:0;top:-3px;border-left:7px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.blue{color:var(--blue)}.orange{color:var(--orange)}.purple{color:var(--violet)}
+canvas{display:block;width:100%;height:clamp(344px,47vh,630px);cursor:grab;touch-action:none;user-select:none}
+canvas:active{cursor:grabbing}
+#guide{display:flex;align-items:center;justify-content:space-between;padding:11px 0;gap:8px 18px;flex-wrap:wrap;border-bottom:1px solid var(--thin)}
+.keys .symbol{gap:7px}.keys{row-gap:10px}
+.controls{gap:18px 26px;padding:13px 0;border-bottom:1px solid var(--line);justify-content:space-between}
+.range{flex:1;gap:13px;min-width:300px}
+#drag{width:100%;min-width:60px;flex:1;height:19px;margin:0}#point{font-size:15px;min-width:71px;font-weight:600;color:#183f62}
+#point i{font-family:Georgia,serif;font-weight:400;font-size:17px}
+#play{color:white;background:#155da2;border-color:#155da2;font-size:13px;min-width:80px}#play svg{width:12px}
+#play:hover{background:#184978}#end{font-size:13px}
+.toggles{gap:9px 16px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.toggles label:has(input:disabled){opacity:.45}
+#showR{accent-color:var(--blue)}
+#showF{accent-color:var(--orange)}
+.bottom{display:grid;grid-template-columns:minmax(380px,1.04fr) minmax(390px,1.4fr);gap:13px 30px;padding:17px 0;align-items:center}
+.eq{font:italic 19px/1.45 'Cambria Math',Georgia,'Times New Roman',serif}
+.matrix{display:grid;padding:1px 10px;grid-template-columns:repeat(3,auto);gap:1px 12px;color:var(--ink);font:normal 15px/1.24 Georgia,serif;position:relative;margin:0 14px 0 9px;text-align:right}
+.matrix:before,.matrix:after{content:"";position:absolute;top:0;bottom:0;width:5px;border:1.4px solid var(--ink)}.matrix:before{left:0;border-right:none}.matrix:after{right:0;border-left:none}
+#combinations{border-left:1px solid var(--line);padding-left:17px;font-size:17px;line-height:1.34}
+#text{font-size:13px;color:var(--muted);line-height:1.72}#text strong{display:block;font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px}
+details{border-top:1px solid var(--thin);color:var(--muted);font-size:13px;line-height:1.7;padding:8px 0}
+summary{cursor:pointer;color:#245476;font-weight:600}
+details p{margin:8px 0;max-width:95ch}
+#hint{padding-right:8px;color:var(--muted);font-size:12.5px}
+.note{font:italic 16px Georgia,serif}
+@media(max-width:1080px){.top{padding:14px 0}.meta{gap:12px}.meta h1{font-size:26px}.controls{flex-wrap:wrap;gap:12px 23px}.bottom{grid-template-columns:1fr 1.3fr}.logo span{display:none}#guide{justify-content:flex-start}.legend{font-size:12px;gap:12px}.range{min-width:395px}.toggles{font-size:12px;gap:12px}.view{padding:0 6px 5px}}
+@media(max-width:870px){#hint{display:none}.bottom{grid-template-columns:1fr 1fr;gap:10px}#text{font-size:12px}.legend{font-size:12px}.logo{font-size:12px}.controls{display:block}.toggles{margin-top:13px;gap:16px}.meta #subtitle{font-size:15px}#period{font-size:16px;padding-left:9px}.tools{font-size:12px}.top{gap:11px}.tools button{height:28px}.meta h1{font-size:24px}canvas{height:clamp(273px,40vw,390px)}.path{font-size:16px}.bottom{grid-template-columns:1fr}.matrix{font-size:14px}}
+@media(max-width:690px){body{width:94%}header{flex-wrap:wrap;gap:10px;padding:10px 0 0;border:0}.logo{font-size:11px}.logo span{display:inline;font-size:11px}.logo svg{width:22px;height:22px}.jump{width:100%;gap:7px}select{flex:1;width:0;max-width:none;font-size:14px;padding:4px 6px}.top{padding:11px 0 10px}.meta{column-gap:9px;row-gap:8px}.meta #subtitle{font-size:14px}.path{font-size:14px}.meta h1{font-size:22px}#period{font-size:16px}#period b{font-size:15px}.tools{justify-content:space-between;width:100%}.tools label{margin-right:auto}.plots{grid-template-columns:1fr}.view,.view:first-child,.view:last-child{padding:0 0 0;border:0}.view:first-child{border-bottom:1px solid var(--thin)}.view .lab{padding:8px 2px 0}.lab strong{font-size:14px}.lab output{font-size:15px}canvas{height:clamp(205px,27vh,300px);height:clamp(205px,27svh,300px)}.controls{padding:11px 0}.range{width:100%;min-width:0;gap:9px}#play{min-width:58px;font-size:12px;padding:6px}#end{font-size:12px;padding:5px}#point{min-width:60px;font-size:13px}.toggles{justify-content:flex-start;gap:11px 13px}.keys{gap:7px 11px}.keys .symbol{gap:4px}.arrow{width:15px}.legend{font-size:11.5px}#guide{gap:8px}#atoms{padding:0 3px}.bottom{padding:13px 0}.matrix{font-size:14px;gap:1px 9px;margin-right:10px}#combinations{padding-left:11px;font-size:16px}#explain{font-size:12px}}
+@media print{body{width:100%}header,.tools,.controls,details,#hint{display:none}.plots{grid-template-columns:1fr 1fr}.view{break-inside:avoid}canvas{height:330px}*{print-color-adjust:exact}}
+
+/* Fallback spacing for older embedded Chromium builds. */
+.legacy .logo svg,.legacy .legend .symbol>*:first-child,.legacy .lab .index{margin-right:8px}
+.legacy .jump>button:first-child,.legacy .tools>.icon,.legacy label input[type=checkbox],.legacy button:not(.icon) svg{margin-right:6px}
+.legacy .jump>button:last-child{margin-left:6px}
+.legacy .meta>*:not(:last-child),.legacy .legend>.symbol:not(:last-child),.legacy .toggles>label:not(:last-child){margin-right:14px}
+.legacy .range>*:not(:last-child){margin-right:11px}
+.legacy .view .lab,.legacy .legend,.legacy .meta{line-height:1.5}
+.legacy .range{margin-right:18px}
+.legacy .controls,.legacy .legend,.legacy .meta{row-gap:0}
+.legacy #atoms{margin-right:12px}
+.legacy #atoms .sphere.anchor{outline:0;box-shadow:0 0 0 1.7px white,0 0 0 2.7px #405b72}
+@media(max-width:1080px){.legacy .toggles{margin:9px 0 2px}.legacy #guide{display:block}.legacy #guide .keys{margin:7px 0 0 4px}.legacy .tools{margin:6px 0 2px}.legacy .meta>*{margin-top:4px}}
+@media(max-width:690px){.legacy .logo{margin-bottom:8px}.legacy .meta>*:not(:last-child),.legacy .legend>.symbol:not(:last-child),.legacy .toggles>label:not(:last-child){margin-right:9px}.legacy .range>*:not(:last-child){margin-right:6px}.legacy .legend .symbol>*:first-child,.legacy label input[type=checkbox]{margin-right:5px}.legacy #atoms{margin:0}.legacy .top{padding:7px 0}.legacy .legend .symbol,.legacy .toggles label{margin-top:3px}}
+
+.switcher{display:inline-flex;align-items:center;border:1px solid #adc0d0;border-radius:5px;overflow:hidden;margin-right:8px}
+.switcher button{border:0;font-size:13px;border-radius:0;padding:3px 9px;color:#385265}
+.switcher button[aria-pressed=true]{background:#e4effa;color:#155da2;font-weight:600;box-shadow:inset 0 -2px #155da2}
+.switcher button:focus-visible{outline-offset:-3px}
+.switcher #one{border-right:1px solid #b8c7d4}
+#guide .tint{display:inline-block;width:18px;height:12px;border:1px solid #da9b75;background:#ffefe3;transform:skew(-15deg)}
+#guide .rim{display:inline-block;width:18px;height:12px;border:1.5px solid #296190;background:#eaf3ff;transform:skew(-15deg)}
+#guide .field{gap:7px;margin-right:7px}
+#guide .legend{row-gap:7px}
+@media(max-width:1220px){#hint{display:none}}
+@media(max-width:750px){.switcher button{font-size:12px;padding:3px 6px}.switcher{margin-right:5px}.tools .icon{width:27px}.tools #reset{padding:3px 6px}.tools{gap:5px}.tools label{margin-right:3px}.legacy .tools label{margin-right:auto}.logo span{letter-spacing:0}}
+@media(max-width:370px){.tools .icon{display:none}.tools #reset{margin-left:auto}.switcher{margin-right:8px}.logo span{font-size:10px}.keys .symbol{letter-spacing:0}}
+
+#focus{font-size:12px;line-height:1.2;height:24px;border-color:#a1bacd;color:#14598a;background:#f4f9ff;padding:0 8px}
+#focus[aria-pressed=true]{color:white;background:#1d5e8c;border-color:#1d5e8c}
+#focus:hover{border-color:#376e97;box-shadow:0 1px 2px #39668d2a}
+.legacy #focus{margin-left:12px}.lab{min-height:39px}
+@media(max-width:690px){#focus{font-size:11px;padding:0 6px;height:22px}.legacy #focus{margin-left:8px}.lab{min-height:31px}}
+@media(max-width:355px){.lab strong{font-size:12px}#focus{font-size:10px}.jump{font-size:13px}.lab{gap:6px}.logo span{display:none}}
+</style>
+<header>
+<div class="logo inline"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#155DA2" stroke-width="1.6" stroke-linejoin="round"><path d="M3 9 16 3 29 9 29 23 16 29 3 23Z M16 29V15L3 9 M16 15 29 9"/><path stroke="#CB490D" d="M3 23 29 9m-8 0 8 0-4 7"/></svg>UNIFIED REDUCTION<span>三维晶格与换基　/　右手坐标系</span></div>
+<div class="inline jump"><button id="prev" class="icon" title="上一个算例" aria-label="上一个算例"><svg viewBox="0 0 20 20"><path d="M13 3 6 10 13 17"/></svg></button><select id="case" aria-label="选择滑移算例"></select><button id="next" class="icon" title="下一个算例" aria-label="下一个算例"><svg viewBox="0 0 20 20"><path d="M7 3 14 10 7 17"/></svg></button></div>
+</header>
+<main>
+<div class="top">
+<div class="meta"><h1 id="formula"></h1><span id="subtitle"></span><span class="path" id="path"></span><span id="period"></span></div>
+<div class="tools"><span id="hint">拖动旋转 · 滚轮缩放</span><span class="switcher" role="group" aria-label="选择原胞数"><button id="one" aria-pressed="false">单原胞</button><button id="four" aria-pressed="true">四原胞</button></span><label><input id="link" type="checkbox">统一比例</label>
+<button class="icon" id="zout" aria-label="缩小" title="缩小"><svg viewBox="0 0 20 20"><path d="M3 10H17"/></svg></button><button class="icon" id="zin" aria-label="放大" title="放大"><svg viewBox="0 0 20 20"><path d="M3 10H17 M10 3V17"/></svg></button>
+<button id="reset"><svg viewBox="0 0 20 20"><path d="M3 3V8H8 M3 8A7.2 7.2 0 1 1 4.5 15"/></svg>复位视角</button>
+</div></div>
+<div class="plots">
+<section class="view"><div class="lab"><span class="index">A</span><strong>变形前</strong><output>t = 0</output></div><canvas id="before" tabindex="0" aria-label="变形前的三维原胞，拖动或用方向键旋转"></canvas></section>
+<section class="view"><div class="lab"><span class="index">B</span><strong id="btitle"></strong><button id="focus" aria-pressed="false" title="查看两个有限范围内三维坐标完全重合的同种原子"></button><output id="time"></output></div><canvas id="after" tabindex="0" aria-label="剪切后与约化的三维原胞，拖动或用方向键旋转"></canvas></section>
+</div>
+<div id="guide">
+<div class="legend" id="atoms"></div>
+<div class="legend keys" id="fields"><span class="symbol field" id="fieldF"><i class="tint"></i>剪切区域</span><span class="symbol field" id="fieldR"><i class="rim"></i>约化区域</span></div><div class="legend keys"><span class="symbol"><i class="arrow blue"></i>参考 / 约化基矢</span><span class="symbol"><i class="arrow orange"></i>剪切基矢</span><span class="symbol" id="shared"><i class="arrow purple"></i>重合基矢</span></div>
+</div>
+<div class="controls">
+<div class="range"><button id="play"></button><output id="point" for="drag"></output><input id="drag" aria-label="归一化剪切位移" type="range" min="0" step="0.01"><button id="end">周期终点</button></div>
+<div class="toggles"><label><input type="checkbox" id="showF" checked>剪切原胞</label><label><input type="checkbox" id="showR" checked>约化原胞</label><label><input type="checkbox" id="deco" checked>装饰原子</label><label><input type="checkbox" id="labels" checked>基矢标记</label></div>
+</div>
+<div class="bottom">
+<div class="eq inline"><span style="display:flex;flex-direction:column;align-items:flex-end">M = <small style="font:12px Georgia,serif;color:#4c6476;white-space:nowrap">det M = +1</small></span><div class="matrix" id="mm"></div><div id="combinations"></div></div>
+<div id="text"><strong id="periodtitle"></strong><div id="explain"></div></div>
+</div>
+<details><summary>读图与计算约定</summary>
+<p>两图正交投影的方向同步。拖动图形或使用方向键旋转，可用滚轮或双指缩放。按住 Shift 拖动可平移单幅图，双击可恢复初始视角。默认各图独立适应窗口，比例尺中的 <i>a</i> 表示常规晶胞的晶格常数。选中“统一比例”可直接对比箭头长度。</p>
+<p>小坐标轴给出固定在晶体参考系上的笛卡尔右手系，x × y = z。取 z 沿 a₃，y 沿 a₃ × a₁，x 沿 y × z，三个方向都作单位化。它们是原胞的局部正交参考轴，晶面和晶向指标仍按常规晶胞标注。视图绕三维坐标系旋转，屏幕的正向深度朝向观察者。初始、剪切和约化基矢均按 1、2、3 顺序组成右手基。非正交晶胞的第三根基矢无需垂直于前两根。复位视角可返回推荐方向。</p>
+<p>“放大重合区”按钮上的数字是图 B 两组有限原胞中同种原子中心完全重合的位点数，包含边界周期像。关闭装饰原子后只统计格点。局部视图强化这些原子，淡化其余原子，并以约化区域为中心裁切，长基矢可能伸出画面。可再次点击返回全景。</p>
+<p>四原胞模式对相邻的四个原胞施加同一剪切，箭头始终对应一个原胞的基矢。周期终点的淡橙色部分显示剪切原胞，蓝色部分显示约化原胞。叠加时，单独落在橙色区域的原子减淡，公共位置的同种原子保留原色。两个区域是同一周期晶体的不同选取，边界范围可以不同。</p>
+<p>外圈标记平移晶格的格点，其余球为装饰位点。颜色对应化学元素，球径仅用于辨识。画出原胞边界上的周期像，因此球数可能多于一个平移原胞的原子数。边界上相邻原胞共享的原子仅画一次。</p>
+<p>初始基矢按列组成 A，剪切基矩阵为 F(t) = A [I + t d hᵀ]，d、h 为平移原胞中的整数方向和面指标。t = 1 表示跨一个本原几何面间距的相对位移为一个完整柏氏矢量。约化原胞仅在 t = P 时叠加。此时 M = I − P d hᵀ，列向量按右乘换基，F(P) M = A。图中 F 表示基矩阵。按元素对分数坐标模整数检查，同种原子允许置换。</p>
+<p id="config"></p>
+<p>图中 P 指指定基元在均匀仿射剪切下的最小复位周期。真实内部坐标偏移会改变这一条件。单切面层错能的位移周期需单独判断。滑块仅演示几何路径，不含原子弛豫或能量拟合。</p>
+</details>
+</main>
+<script>
+if(typeof document.createElement==='function'){
+ const probe=document.createElement('div');
+ probe.style.cssText='display:flex;flex-direction:column;row-gap:2px;position:absolute;visibility:hidden';
+ probe.innerHTML='<i></i><i></i>';document.body.appendChild(probe);
+ if(probe.scrollHeight!==2)document.documentElement.classList.add('legacy');
+ probe.remove()
+}
+const data=[{"id":1,"formula":"TiC","title":"岩盐型碳化钛","path":"(111)  ½[-110]","P":2,"d":[1,-1,0],"h":[1,1,1],"A":[[0.0,0.5,0.5],[0.5,0.0,0.5],[0.5,0.5,0.0]],"sites":[["Ti",[0.0,0.0,0.0]],["C",[0.5,0.5,0.5]]],"colors":{"Ti":"#668ACD","C":"#3E5268"},"anchor":"Ti","M":[[-1,-2,-2],[2,3,2],[0,0,1]]},{"id":2,"formula":"3C-SiC","title":"闪锌矿型碳化硅","path":"(111)  ½[-110]","P":4,"d":[1,-1,0],"h":[1,1,1],"A":[[0.0,0.5,0.5],[0.5,0.0,0.5],[0.5,0.5,0.0]],"sites":[["Si",[0.0,0.0,0.0]],["C",[0.25,0.25,0.25]]],"colors":{"Si":"#DA9A39","C":"#3E5268"},"anchor":"Si","M":[[-3,-4,-4],[4,5,4],[0,0,1]]},{"id":3,"formula":"SrTiO₃","title":"室温滑移系","path":"(110)  [1-10]","P":1,"d":[1,-1,0],"h":[1,1,0],"A":[[1.0,0.0,0.0],[0.0,1.0,0.0],[0.0,0.0,1.0]],"sites":[["Sr",[0.0,0.0,0.0]],["O",[0.0,0.5,0.5]],["O",[0.5,0.0,0.5]],["O",[0.5,0.5,0.0]],["Ti",[0.5,0.5,0.5]]],"colors":{"Sr":"#48AC9D","O":"#DC615B","Ti":"#668ACD"},"anchor":"Sr","M":[[0,-1,0],[1,2,0],[0,0,1]]},{"id":4,"formula":"SrTiO₃","title":"高温滑移系","path":"(100)  [010]","P":2,"d":[0,1,0],"h":[1,0,0],"A":[[1.0,0.0,0.0],[0.0,1.0,0.0],[0.0,0.0,1.0]],"sites":[["Sr",[0.0,0.0,0.0]],["O",[0.0,0.5,0.5]],["O",[0.5,0.0,0.5]],["O",[0.5,0.5,0.0]],["Ti",[0.5,0.5,0.5]]],"colors":{"Sr":"#48AC9D","O":"#DC615B","Ti":"#668ACD"},"anchor":"Sr","M":[[1,0,0],[-2,1,0],[0,0,1]]},{"id":5,"formula":"Ti₃Al","title":"基面滑移","path":"(0001)  ⅓[2-1-10]","P":2,"d":[1,0,0],"h":[0,0,1],"A":[[1.0,-0.5,0.0],[0.0,0.8660254037844386,0.0],[0.0,0.0,0.8022549869904597]],"sites":[["Al",[0.0,0.0,0.0]],["Al",[0.6666666666666666,0.3333333333333333,0.5]],["Ti",[0.0,0.5,0.0]],["Ti",[0.16666666666666666,0.3333333333333333,0.5]],["Ti",[0.16666666666666666,0.8333333333333334,0.5]],["Ti",[0.5,0.0,0.0]],["Ti",[0.5,0.5,0.0]],["Ti",[0.6666666666666666,0.8333333333333334,0.5]]],"colors":{"Al":"#AD79BE","Ti":"#668ACD"},"anchor":"Al","M":[[1,0,-2],[0,1,0],[0,0,1]]},{"id":6,"formula":"Ti₃Al","title":"柱面滑移","path":"(01-10)  ⅓[2-1-10]","P":3,"d":[1,0,0],"h":[0,1,0],"A":[[1.0,-0.5,0.0],[0.0,0.8660254037844386,0.0],[0.0,0.0,0.8022549869904597]],"sites":[["Al",[0.0,0.0,0.0]],["Al",[0.6666666666666666,0.3333333333333333,0.5]],["Ti",[0.0,0.5,0.0]],["Ti",[0.16666666666666666,0.3333333333333333,0.5]],["Ti",[0.16666666666666666,0.8333333333333334,0.5]],["Ti",[0.5,0.0,0.0]],["Ti",[0.5,0.5,0.0]],["Ti",[0.6666666666666666,0.8333333333333334,0.5]]],"colors":{"Al":"#AD79BE","Ti":"#668ACD"},"anchor":"Al","M":[[1,-3,0],[0,1,0],[0,0,1]]},{"id":7,"formula":"MgZn₂","title":"柱面滑移","path":"(01-10)  ⅓[2-1-10]","P":3,"d":[1,0,0],"h":[0,1,0],"A":[[1.0,-0.5,0.0],[0.0,0.8660254037844386,0.0],[0.0,0.0,1.6408733959011683]],"sites":[["Zn",[0.0,0.0,0.0]],["Zn",[0.0,0.0,0.5]],["Zn",[0.16666666666666666,0.3333333333333333,0.75]],["Zn",[0.16666666666666666,0.8333333333333334,0.75]],["Zn",[0.3333333333333333,0.16666666666666666,0.25]],["Zn",[0.6666666666666666,0.8333333333333334,0.75]],["Zn",[0.8333333333333334,0.16666666666666666,0.25]],["Zn",[0.8333333333333334,0.6666666666666666,0.25]],["Mg",[0.3333333333333333,0.6666666666666666,0.062]],["Mg",[0.3333333333333333,0.6666666666666666,0.438]],["Mg",[0.6666666666666666,0.3333333333333333,0.562]],["Mg",[0.6666666666666666,0.3333333333333333,0.938]]],"colors":{"Zn":"#677EC1","Mg":"#4AA88B"},"anchor":"Zn","M":[[1,-3,0],[0,1,0],[0,0,1]]},{"id":8,"formula":"α-Al₂O₃","title":"刚玉基面滑移","path":"(0001)  ⅓[2-1-10]","P":4,"d":[1,-1,0],"h":[1,1,1],"A":[[0.5,-0.5,0.0],[0.2886751345948129,0.2886751345948129,-0.5773502691896257],[0.9096681157289762,0.9096681157289762,0.9096681157289762]],"sites":[["Al",[0.0,0.0,0.0]],["Al",[0.3333333333333333,0.3333333333333333,0.3333333333333333]],["Al",[0.5,0.5,0.5]],["Al",[0.8333333333333334,0.8333333333333334,0.8333333333333334]],["O",[0.08333333333333333,0.75,0.4166666666666667]],["O",[0.25,0.5833333333333334,0.9166666666666666]],["O",[0.4166666666666667,0.08333333333333333,0.75]],["O",[0.5833333333333334,0.9166666666666666,0.25]],["O",[0.75,0.4166666666666667,0.08333333333333333]],["O",[0.9166666666666666,0.25,0.5833333333333334]]],"colors":{"Al":"#AD79BE","O":"#DC615B"},"anchor":"Al","M":[[-3,-4,-4],[4,5,4],[0,0,1]]},{"id":9,"formula":"Mg₂SiO₄","title":"镁橄榄石沿 a 轴滑移","path":"(010)  [100]","P":12,"d":[1,0,0],"h":[0,1,0],"A":[[1.0,0.0,0.0],[0.0,2.1461312026913375,0.0],[0.0,0.0,1.257359125315391]],"sites":[["Mg",[0.0,0.0,0.0]],["Mg",[0.0,0.0,0.5]],["Mg",[0.0,0.25,0.25]],["Mg",[0.0,0.75,0.75]],["Mg",[0.5,0.25,0.75]],["Mg",[0.5,0.5,0.0]],["Mg",[0.5,0.5,0.5]],["Mg",[0.5,0.75,0.25]],["O",[0.25,0.16666666666666666,0.0]],["O",[0.25,0.16666666666666666,0.5]],["O",[0.25,0.4166666666666667,0.25]],["O",[0.25,0.4166666666666667,0.75]],["O",[0.25,0.6666666666666666,0.0]],["O",[0.25,0.6666666666666666,0.5]],["O",[0.25,0.9166666666666666,0.25]],["O",[0.25,0.9166666666666666,0.75]],["O",[0.75,0.08333333333333333,0.25]],["O",[0.75,0.08333333333333333,0.75]],["O",[0.75,0.3333333333333333,0.0]],["O",[0.75,0.3333333333333333,0.5]],["O",[0.75,0.5833333333333334,0.25]],["O",[0.75,0.5833333333333334,0.75]],["O",[0.75,0.8333333333333334,0.0]],["O",[0.75,0.8333333333333334,0.5]],["Si",[0.125,0.5833333333333334,0.25]],["Si",[0.375,0.08333333333333333,0.25]],["Si",[0.625,0.9166666666666666,0.75]],["Si",[0.875,0.4166666666666667,0.75]]],"colors":{"Mg":"#4AA88B","O":"#DC615B","Si":"#DA9A39"},"anchor":"Mg","M":[[1,-12,0],[0,1,0],[0,0,1]]},{"id":10,"formula":"Mg₂SiO₄","title":"镁橄榄石沿 c 轴滑移","path":"(100)  [001]","P":8,"d":[0,0,1],"h":[1,0,0],"A":[[1.0,0.0,0.0],[0.0,2.1461312026913375,0.0],[0.0,0.0,1.257359125315391]],"sites":[["Mg",[0.0,0.0,0.0]],["Mg",[0.0,0.0,0.5]],["Mg",[0.0,0.25,0.25]],["Mg",[0.0,0.75,0.75]],["Mg",[0.5,0.25,0.75]],["Mg",[0.5,0.5,0.0]],["Mg",[0.5,0.5,0.5]],["Mg",[0.5,0.75,0.25]],["O",[0.25,0.16666666666666666,0.0]],["O",[0.25,0.16666666666666666,0.5]],["O",[0.25,0.4166666666666667,0.25]],["O",[0.25,0.4166666666666667,0.75]],["O",[0.25,0.6666666666666666,0.0]],["O",[0.25,0.6666666666666666,0.5]],["O",[0.25,0.9166666666666666,0.25]],["O",[0.25,0.9166666666666666,0.75]],["O",[0.75,0.08333333333333333,0.25]],["O",[0.75,0.08333333333333333,0.75]],["O",[0.75,0.3333333333333333,0.0]],["O",[0.75,0.3333333333333333,0.5]],["O",[0.75,0.5833333333333334,0.25]],["O",[0.75,0.5833333333333334,0.75]],["O",[0.75,0.8333333333333334,0.0]],["O",[0.75,0.8333333333333334,0.5]],["Si",[0.125,0.5833333333333334,0.25]],["Si",[0.375,0.08333333333333333,0.25]],["Si",[0.625,0.9166666666666666,0.75]],["Si",[0.875,0.4166666666666667,0.75]]],"colors":{"Mg":"#4AA88B","O":"#DC615B","Si":"#DA9A39"},"anchor":"Mg","M":[[1,0,0],[0,1,0],[-8,0,1]]},{"id":11,"formula":"NiTi","title":"B2 奥氏体","path":"(110)  [001]","P":1,"d":[0,0,1],"h":[1,1,0],"A":[[1.0,0.0,0.0],[0.0,1.0,0.0],[0.0,0.0,1.0]],"sites":[["Ni",[0.0,0.0,0.0]],["Ti",[0.5,0.5,0.5]]],"colors":{"Ni":"#339887","Ti":"#668ACD"},"anchor":"Ni","M":[[1,0,0],[0,1,0],[-1,-1,1]]}],cameras=[[[0.6832532569105485,-0.6832532569105485,0.25754606159337007],[0.41230938515258264,0.06991236338715848,-0.9083574364536908],[0.6026325230488537,0.7268268351999325,0.32947958024287766]],[[0.6832532569105485,-0.6832532569105485,0.25754606159337007],[0.41230938515258264,0.06991236338715848,-0.9083574364536908],[0.6026325230488537,0.7268268351999325,0.32947958024287766]],[[-0.5033100298862314,0.8641059042825254,0.0],[-0.6435671323391541,-0.37485427539158445,0.6673122345599606],[0.5766284418832274,0.33586494071982154,0.7447780754067563]],[[-0.7627175232064474,0.6467317680412974,0.0],[-0.2713514415357532,-0.32001597823695116,0.9077214158812803],[0.5870522761818502,0.6923350300824196,0.4195733918523481]],[[-0.6851641714409256,0.7283886724638639,0.0],[-0.45822284421676795,-0.4310306945481252,0.7773315672190705],[0.5661995083109536,0.5325997391885305,0.6290911178873404]],[[-0.7201224290279611,0.6938470200345817,0.0],[-0.43086878862742756,-0.44718543093728913,0.7838222230481631],[0.5438527136988491,0.5644479631875395,0.6209852837675268]],[[-0.8743622581569395,0.48527377995384985,0.0],[-0.43449900970460786,-0.7828766996815792,0.4453253683110735],[0.21610472478965503,0.389375694651041,0.8953688158175974]],[[-0.9259136627483875,0.3189232931587907,0.20241497527756488],[-0.3412527444706138,-0.9360071426077632,-0.08623916383247333],[0.16195818450186167,-0.14892468589190413,0.9754952508366499]],[[-0.7571633572690141,0.6532255739092854,0.0],[-0.3813562142593849,-0.4420355892926758,0.8118940667626701],[0.5303499677145889,0.6147364373368164,0.5838047827446886]],[[-0.39005555804753117,0.9207913236104199,0.0],[-0.8658815680358903,-0.3667952874480024,0.3401622072506661],[0.3132184090565828,0.1326821595758385,0.9403667756563685]],[[-0.47795353304004845,0.8783851206928174,0.0],[-0.663477751494449,-0.3610165153641499,0.6553352950255287],[0.575636772215262,0.31321981958329387,0.7553381038275531]]],offsets=[[[-1,-1,0],[-1,0,0],[0,-1,0],[0,0,0]],[[-1,-1,0],[-1,0,0],[0,-1,0],[0,0,0]],[[-1,-1,0],[-1,0,0],[0,-1,0],[0,0,0]],[[0,-1,0],[0,0,0],[0,1,0],[0,2,0]],[[-1,0,0],[0,0,0],[1,0,0],[2,0,0]],[[-1,0,0],[0,0,0],[1,0,0],[2,0,0]],[[-1,0,0],[0,0,0],[1,0,0],[2,0,0]],[[-1,-1,0],[-1,0,0],[0,-1,0],[0,0,0]],[[-1,0,0],[0,0,0],[1,0,0],[2,0,0]],[[0,0,-1],[0,0,0],[0,0,1],[0,0,2]],[[0,-1,0],[0,-1,1],[0,0,0],[0,0,1]]];
+const $=s=>document.getElementById(s),can=[$('before'),$('after')], d0=[0,0,0],blue='#155da2',orange='#cb490d',violet='#79449c',subs=['₁','₂','₃'];
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),mv=(A,x)=>A.map(v=>dot(v,x)),trans=A=>A[0].map((_,i)=>A.map(v=>v[i])),mm=(A,B)=>A.map(v=>mv(trans(B),v)),plus=(a,b)=>a.map((v,i)=>v+b[i]),times=(a,n)=>a.map(v=>v*n),minus=(a,b)=>plus(a,times(b,-1)),mag=v=>Math.hypot(...v),clamp=(x,l,u)=>Math.min(u,Math.max(l,x)),key=v=>v.map(z=>Math.round(z*1e7)).join('/'),fmt=x=>(+x.toFixed(2)).toString();
+const title=['B1，面心立方平移原胞。碳的原胞分数坐标为 (1/2, 1/2, 1/2)。','B3，面心立方平移原胞。碳的原胞分数坐标为 (1/4, 1/4, 1/4)。','立方钙钛矿。Sr 位于原点，Ti 在体心，O 位于面心。','立方钙钛矿。高温滑移系采用与室温算例相同的平均原子占位。','D0₁₉，以一处 Al 为原点，Ti 的 6h 参数 x = 1/6。','D0₁₉，以一处 Al 为原点，Ti 的 6h 参数 x = 1/6。','C14，Zn 的 6h 参数 x = 5/6，Mg 的 4f 参数 z = 0.062。','菱方平移原胞，以一处 Al 为原点。六方设置中取 z(Al) = x(O) = 1/3，几何层间距为 c/3。','Pbnm 理想基元，Si 的代表位点为 (3/8, 1/12, 1/4)。','Pbnm 理想基元，Si 的代表位点为 (3/8, 1/12, 1/4)。','B2 平移原胞，Ni 位于角点，Ti 位于体心。t = 1 对应原拟合横轴的 200%，工程剪切量为 √2。'];
+let focusOverlap=false,four=true,no=0,mod,cam,zoom,pan,atoms,t,playing=false,anim=0,last=0,pending=false;
+const corner=Array.from({length:8},(_,i)=>[i&1,(i>>1)&1,(i>>2)&1]);
+function endpoint(){return Math.abs(t-mod.P)<1e-8}
+function current(){const b=mv(mod.A,mod.d);return mod.A.map((v,i)=>v.map((x,j)=>x+t*b[i]*mod.h[j]))}
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+      det=m=>dot(m[0],cross(m[1],m[2])),unit=v=>times(v,1/mag(v));
+function rotation(R) {
+ const x=unit(R[0]),z=unit(cross(x,R[1])),y=unit(cross(z,x));
+ return [x,y,z]
+}
+function scene(right) {
+ const A=mod.A,cells=[],atoms0=new Map,segments=new Map,vecs=new Map,volumes=[];
+ const pl=right&&endpoint()&&$('showR').checked,pf=right&&(!endpoint()||$('showF').checked),include=$('deco').checked;
+ const disp=four?offsets[no]:[d0];
+ if(pf)cells.push({B:current(),color:orange,sym:'f'});
+ if(!right||pl)cells.push({B:A,color:blue,sym:right?'r':'a'});
+ let bounds=[];
+ for(const {B,color,sym} of cells){
+   const cloud=[],deformed=sym==='f', dims=trans(disp).map(arr=>[Math.min(...arr),1+Math.max(...arr)]);
+   const bcols=trans(B);
+   const n=[0,1,2].map(i=>dot(cam[2],cross(bcols[(i+1)%3],bcols[(i+2)%3])));
+   for(const shift of disp){
+     const nodes=corner.map(c=>plus(c,shift)),corners=nodes.map(p=>mv(B,p));bounds.push(...corners);cloud.push(...corners);
+     for(let i=0;i<8;i++)for(let j=1;j<8;j*=2){
+       if((i&j)!==0)continue;
+       const a=corners[i],b=corners[i+j],id=[key(a),key(b)].sort().join(';');
+       const k=Math.log2(j),behind=[0,1,2].every(d=>d===k||nodes[i][d]!==dims[d][+(n[d]>0)]);
+       const other=segments.get(id);
+       if(other&&other.sym===sym)continue;
+       segments.set(id,{a,b,color,sym,deformed,behind})
+     }
+     for(const v of atoms){
+       if(!v.anchor&&!include)continue;
+       const p=mv(B,plus(v.p,shift)),q=key(p),other=atoms0.get(q);
+       if(other&&other.el!==v.el)throw Error('Unmatched chemical species');
+       atoms0.set(q,{...v,pos:p,deformed,shared:!!(other&&(other.deformed!==deformed||other.shared))})
+     }
+   }
+   volumes.push({cloud,deformed});
+   bcols.forEach((e,i)=>{
+     const id=key(e),s=sym+subs[i];
+     if(vecs.has(id))vecs.set(id,{e,color:violet,s:vecs.get(id).s+'='+s});
+     else vecs.set(id,{e,color,s})
+   })
+ }
+ const canvas=can[+right],width=canvas.clientWidth,height=canvas.clientHeight;
+ const focused=pl&&pf&&focusOverlap;
+ const v=(focused?volumes.find(v=>!v.deformed).cloud:bounds).map(p=>mv(cam,p)),xs=v.map(p=>p[0]),ys=v.map(p=>p[1]),x1=Math.max(...xs),x0=Math.min(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const space=clamp(Math.min(width,height)*.102,26,46),f=Math.min((width-2*space)/(x1-x0),(height-2*space-9)/(y1-y0));
+ return {canvas,width,height,atoms:[...atoms0.values()],segments:[...segments.values()],vectors:[...vecs.values()],center:[.5*(x0+x1),.5*(y0+y1)],f,pan:pan[+right],right,overlap:pl&&pf,focused,volumes};
+}
+function hull(points) {
+ const pts=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ function chain(arr){
+   const h=[];for(const p of arr){while(h.length>1&&turn(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)}
+   h.pop();return h
+ }
+ return [...chain(pts),...chain(pts.reverse())]
+}
+function draw(s,k) {
+ const {canvas,width:w,height:h,center,pan}=s,ctx=canvas.getContext('2d'),dpi=clamp(window.devicePixelRatio||1,1.6,3);
+ const W=Math.round(w*dpi),H=Math.round(h*dpi);
+ if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+ const xy=p=>{const [u,v,z]=mv(cam,p);return [(u-center[0])*k+w/2+pan[0],(center[1]-v)*k+h/2-2+pan[1],z]};
+ ctx.setTransform(W/w,0,0,H/h,0,0);ctx.fillStyle='white';ctx.fillRect(0,0,w,h);
+ function line(p,q,c,l,alpha=1) {
+    ctx.strokeStyle=c;ctx.lineWidth=l;ctx.globalAlpha=alpha;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.globalAlpha=1;
+ }
+ function disk(x,y,r,fill,edge,l=1){
+   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill()}if(edge){ctx.lineWidth=l;ctx.strokeStyle=edge;ctx.stroke()}
+ }
+ let compact=h<290||w<430;
+ const origin=xy(d0),all=s.atoms.map(a=>({...a,u:xy(a.pos)})).sort((a,b)=>(s.focused?+a.shared-+b.shared:s.overlap?+b.deformed-+a.deformed:0)||a.u[2]-b.u[2]);
+ const seg=s.segments.map(({a,b,color,deformed,behind})=>[xy(a),xy(b),color,deformed,behind]).sort(([a,b,c,d],[p,q,r,f])=>+f-+d||a[2]+b[2]-p[2]-q[2]);
+ const zs=all.map(a=>a.u[2]),minZ=Math.min(...zs),maxZ=Math.max(...zs),depth=z=>clamp((z-minZ)/(maxZ-minZ||1),0,1);
+ ctx.lineCap='round';ctx.lineJoin='round';
+ for(const {cloud,deformed} of s.volumes) {
+   const shell=hull(cloud.map(xy));
+   ctx.fillStyle=deformed?'rgba(246,153,78,.142)':s.right?'rgba(99,166,235,.105)':'rgba(115,176,231,.045)';
+   ctx.beginPath();ctx.moveTo(shell[0][0],shell[0][1]);
+   for(const p of shell.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill()
+ }
+ for(const [p,q,c,deformed,behind] of seg){
+    const d=depth((p[2]+q[2])/2),low=deformed&&s.overlap;
+    ctx.setLineDash(behind?[3,3]:[]);
+    line(p,q,low?'#dd7432':c,(compact?.72:.96)+d*(low?.38:.7),((low?.50:.78)+d*.17)*(behind?.53:1)*(s.focused?.65:1))
+ }
+ ctx.setLineDash([]);
+ let r0=clamp((mod.sites.length<=5?.072:mod.sites.length<=12?.049:.046)*k,compact?(four?2.3:3):four?3.48:4.1,compact?(four?8:10.5):four?13:16.75);
+ if(!$('link').checked&&mod.sites.length<5)r0*=1.08;
+ for(const a of all){
+   const [x,y,z]=a.u,d=depth(z),col=mod.colors[a.el],low=s.focused?!a.shared:s.overlap&&a.deformed;
+   const r=a.radius=r0*(a.anchor?1.035:a.el==='O'?.81:a.el==='C'?.84:.96)*(low?.84:1);
+   const g=ctx.createRadialGradient(x-.34*r,y-.43*r,.04*r,x-.13*r,y-.15*r,1.21*r);
+   g.addColorStop(0,'#f0f8fc');g.addColorStop(.07,col+'73');g.addColorStop(.41,col);g.addColorStop(.73,col);g.addColorStop(1,'#273949');
+   ctx.globalAlpha=low?(s.focused?.22:.54):1;
+   disk(x,y,r+.2,'#fff');disk(x,y,r,g,'#203a4a45',.6);
+   let shade=ctx.createRadialGradient(x-.32*r,y-.38*r,r*.22,x-.12*r,y-.12*r,r*1.07);
+   shade.addColorStop(0,'#fff2');shade.addColorStop(.3,'#fff0');shade.addColorStop(.72,'#0011241a');shade.addColorStop(1,'#00112455');disk(x,y,r,shade);
+   if(d<.70)disk(x,y,r,'rgba(255,255,255,'+(.70-d)*.34+')');
+   if(a.anchor){const gap=r<4?1.05:1.65;disk(x,y,r+gap,null,'#fff',gap*1.55);disk(x,y,r+gap,null,'#405b72',r<4?.67:.86)}
+   ctx.globalAlpha=1
+ }
+ const ar=s.vectors.map(v=>{
+  let e=xy(v.e),a=Math.atan2(e[1]-origin[1],e[0]-origin[0]),len=Math.hypot(e[1]-origin[1],e[0]-origin[0]);
+  return {...v,e,a,len};
+ }).sort((a,b)=>b.len-a.len)
+ const lw=compact?2.15:2.85;
+ for(const {e,a,len,color} of ar){
+   if(len<2)continue;
+   let head=clamp(len*.19,compact?7.5:9,compact?11:14),cos=Math.cos(a),sin=Math.sin(a);
+   head=Math.min(head,len*.66);
+   function point(dist,y){return [e[0]-dist*cos-sin*y,e[1]-dist*sin+cos*y]}
+   line(origin,point(.68*head,0),'#ffffffda',lw+2.15);
+   line(origin,point(.68*head,0),color,lw);
+   ctx.beginPath();ctx.moveTo(...point(0,0));ctx.lineTo(...point(head,.35*head));ctx.lineTo(...point(.78*head,0));ctx.lineTo(...point(head,-.35*head));ctx.closePath();
+   ctx.strokeStyle='white';ctx.lineWidth=1.7;ctx.stroke();ctx.fillStyle=color;ctx.fill();
+ }
+ disk(origin[0],origin[1],compact?2.55:3.3,'#172e40','white',1.15)
+ let barlen=1,barMax=clamp(w*.16,46,93)/k,base=Math.pow(10,Math.floor(Math.log10(barMax)));
+ barlen=base*(barMax>=5*base?5:barMax>=2*base?2:1);
+ const by=h-10,bw=barlen*k,font=compact?14:17;
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='11px Arial';
+ const localZ=unit(trans(mod.A)[2]),localY=unit(cross(localZ,trans(mod.A)[0])),localX=cross(localY,localZ);
+ const axes=[localX,localY,localZ].map(v=>mv(cam,v)).map(([u,v,z],j)=>({u,v:-v,z,name:'xyz'[j],col:['#AA3E29','#157550','#245EAE'][j]})).sort((a,b)=>a.z-b.z);
+ const arm=compact?20:28,offset=compact?9:11,dim=arm+offset+9;
+ const tryBox=(X,Y,W,H)=>{
+    let score=0;
+    const dist=(x,y)=>Math.hypot(Math.max(0,Math.abs(x-X)-W),Math.max(0,Math.abs(y-Y)-H));
+    for(const a of all)score+=Math.max(0,a.radius+7-dist(...a.u));
+    for(const a of ar)score+=Math.max(0,29-dist(...a.e))*10;
+    for(const [p,q] of seg)for(const f of [0,.33,.67,1])score+=Math.max(0,7-dist(p[0]+f*(q[0]-p[0]),p[1]+f*(q[1]-p[1])))*.7;
+    return score
+ };
+ let loc=[dim,dim],best=1e10;
+ for(const [x,y] of [[dim,dim],[w-dim,dim],[w-dim,h-dim],[dim,h-dim]]){
+   const score=tryBox(x,y,dim-4,dim-4);
+   if(score<best){loc=[x,y];best=score}
+ }
+ const [ax,ay]=loc;
+ const leftScore=tryBox(13+bw/2,by-7,bw/2+3,14)+(ax<w/2&&ay>h/2?1e4:0);
+ const rightScore=tryBox(w-13-bw/2,by-7,bw/2+3,14)+(ax>w/2&&ay>h/2?1e4:0);
+ const bx=leftScore<=rightScore?13:w-13-bw;
+ ctx.lineWidth=3;ctx.strokeStyle='white';ctx.fillStyle='#4c6173';
+ const unitTxt=(barlen===1?'':+(barlen.toPrecision(2))+' ')+'a';
+ ctx.strokeText(unitTxt,bx+bw/2,by-11);ctx.fillText(unitTxt,bx+bw/2,by-11);
+ line([bx,by],[bx+bw,by],'white',3);
+ line([bx,by],[bx+bw,by],'#576b7c',1.1);
+ for(const x of [bx,bx+bw])line([x,by-3],[x,by+3],'#576b7c',1.1)
+ let blocked=[[bx+bw/2,by-7,bw/2+5,15],[ax,ay,dim-3,dim-3]];
+ const anchors=[];
+ ctx.font='bold '+(compact?11:13)+'px Arial,sans-serif';
+ for(const a of axes){
+    const {u,v,z,col}=a,x=ax+arm*u,y=ay+arm*v,lg=Math.hypot(u,v);
+    const phi=Math.atan2(v,u),cs=Math.cos(phi),sn=Math.sin(phi);
+    let p,q,score=1e6;
+    for(const angle of [0,.5,-.5,1,-1,1.7,-1.7,2.4,-2.4,Math.PI]){
+      let px=x+offset*Math.cos(angle+phi),py=y+offset*Math.sin(angle+phi);
+      let sc=Math.abs(angle)*1.3+Math.max(0,11-Math.hypot(ax-px,ay-py))*5;
+      for(const [X,Y] of anchors)sc+=Math.max(0,13-Math.hypot(X-px,Y-py))*5;
+      for(const other of axes)if(other!==a)sc+=Math.max(0,8-Math.hypot(ax+other.u*arm-px,ay+other.v*arm-py))*5;
+      if(sc<score){p=px;q=py;score=sc}
+    }
+    anchors.push([p,q]);
+    if(lg<.19){
+      disk(ax,ay,4.4,'white',col,1.3);
+      if(z>0)disk(ax,ay,1.7,col);
+      else for(let j of [-1,1])line([ax-2,ay-j*2],[ax+2,ay+j*2],col,1.3)
+    }else{
+      line(loc,[x,y],'white',3.8);line(loc,[x,y],col,1.7);
+      ctx.beginPath();ctx.moveTo(x,y);
+      for(let j of [-1,1])ctx.lineTo(x-5.7*cs+j*2.6*sn,y-5.7*sn-j*2.6*cs);
+      ctx.closePath();ctx.fillStyle=col;ctx.fill()
+    }
+    ctx.strokeStyle='white';ctx.lineWidth=2.8;ctx.fillStyle=col;ctx.strokeText(a.name,p,q);ctx.fillText(a.name,p,q)
+ }
+ if(axes.every(a=>Math.hypot(a.u,a.v)>.19))disk(ax,ay,2.1,'#263c4b');
+ if(ay<h/2&&ay+dim+20<h){
+    const ty=ay+dim+2;
+    if(tryBox(ax,ty,32,7)===0){
+      ctx.font=(compact?9:10.5)+'px Arial,sans-serif';ctx.strokeStyle='white';ctx.lineWidth=2.1;ctx.fillStyle='#49677D';
+      ctx.strokeText('笛卡尔系',ax,ty);ctx.fillText('笛卡尔系',ax,ty);blocked.push([ax,ty,26,6])
+    }
+ }
+ if(!$('labels').checked)return;
+ ctx.font='italic bold '+font+'px Georgia,"Times New Roman",serif';ctx.lineJoin='round';
+ const dist2line=(x,y,a,b)=>{
+   let u=b[0]-a[0],v=b[1]-a[1],l=(x-a[0])*u+(y-a[1])*v,t=clamp(l/(u*u+v*v||1),0,1);
+   return Math.hypot(x-a[0]-u*t,y-a[1]-v*t)
+ }
+ for(const {e,a,s:lab,color} of ar){
+    if(e[0]<0||e[0]>w||e[1]<0||e[1]>h)continue;
+    const parts=Array.from(lab).map(ch=>{
+      const index=subs.indexOf(ch),c=index<0?ch:''+(index+1);
+      const type=(index<0?'italic bold '+font+'px Georgia,"Times New Roman",serif':'bold '+Math.round(font*.65)+'px Arial,sans-serif');
+      ctx.font=type;
+      return {c,type,w:ctx.measureText(c).width+(ch==='='?3:.7),dy:index<0?-1:font*.25}
+    });
+    const labelWidth=parts.reduce((total,part)=>total+part.w,0);
+    let ww=labelWidth/2+2,hh=font/2+1,best=1e10,p;
+    for(const dist of [r0+7,r0+14,r0+23,r0+34])for(let j=0;j<32;j++){
+      let ang=a+Math.PI*(j%2===0?j:-j)/32,ux=Math.cos(ang),uy=Math.sin(ang);
+      let x=e[0]+ux*(dist+ww*.79),y=e[1]+uy*(dist+hh*.85);
+      let cost=dist*.95+(1-Math.cos(a-ang))*6;
+      if(x<ww+2||x>w-ww-2||y<hh+1||y>h-hh-2)cost+=5000;
+      for(const [X,Y,U,V] of blocked)if(Math.abs(X-x)<ww+U+4&&Math.abs(Y-y)<hh+V+3)cost+=600;
+      for(const v of all){
+        if(Math.abs(v.u[0]-x)>v.radius+ww+4||Math.abs(v.u[1]-y)>v.radius+hh+4)continue;
+        const d=Math.hypot(Math.max(0,Math.abs(v.u[0]-x)-ww),Math.max(0,Math.abs(v.u[1]-y)-hh));
+        cost+=Math.max(0,v.radius+3-d)*11;
+      }
+      for(const v of ar)cost+=Math.max(0,(Math.abs(Math.sin(v.a))*ww+Math.abs(Math.cos(v.a))*hh)+3-dist2line(x,y,origin,v.e))*7;
+      for(const [p,q,c,o] of seg)cost+=Math.max(0,hh+1.5-dist2line(x,y,p,q))*(o?.27:.76);
+      if(cost<best){best=cost;p=[x,y]}
+    }
+    let [x,y]=p;
+    if(Math.hypot(x-e[0],y-e[1])>r0+19+ww*.7){
+       let d=Math.hypot(e[0]-x,e[1]-y);
+       line([e[0]+(x-e[0])*(r0+4)/d,e[1]+(y-e[1])*(r0+4)/d],[x,y],color,.75,.64)
+    }
+    ctx.strokeStyle='white';ctx.lineWidth=4.4;ctx.fillStyle=color;
+    for(const drawText of ['strokeText','fillText']){
+      let left=x-labelWidth*.5;
+      for(const part of parts){
+        ctx.font=part.type;
+        ctx[drawText](part.c,left+part.w/2,y+part.dy);
+        left+=part.w;
+      }
+    }
+    blocked.push([x,y,ww,hh])
+ }
+}
+function render(){
+ pending=false;
+ let s=scene(false),v=scene(true),scale=+($('link').checked)&&Math.min(s.f,v.f);
+ $('focus').style.display=v.overlap?'inline-flex':'none';
+ $('focus').setAttribute('aria-pressed',String(v.focused));
+ const exact=v.atoms.filter(a=>a.shared).length;
+ $('focus').textContent=v.focused?'返回全景 · '+exact+' 位点':'放大重合区 · '+exact+' 位点';
+ draw(s,zoom*(scale||s.f));draw(v,zoom*(scale||v.f))
+}
+function schedule(){if(!pending){pending=true;requestAnimationFrame(render)}}
+function update(){
+ const end=endpoint(),rr=end&&$('showR').checked,ff=!end||$('showF').checked;
+ if(!(rr&&ff))focusOverlap=false;
+ $('drag').value=t;$('point').innerHTML='<i>t</i> = '+fmt(t);$('time').textContent='t = '+fmt(t);
+ $('btitle').textContent=end?(rr?(ff?(focusOverlap?'重合区局部':'剪切与约化'):'约化原胞'):'变形后'):'剪切过程';
+ $('showF').disabled=$('showR').disabled=!end;
+ $('showF').indeterminate=!end&&!$('showF').checked;$('showR').indeterminate=!end&&$('showR').checked;
+ $('shared').style.display=(rr&&ff&&mod.h.includes(0))?'inline-flex':'none';
+ $('fieldF').style.display=ff?'inline-flex':'none';
+ $('fieldR').style.display=rr?'inline-flex':'none';
+ $('periodtitle').textContent='周期终点换基  ·  t = '+mod.P;
+ $('explain').textContent=rr&&ff&&focusOverlap?'仅突出两组原胞内三维位置重合的同种原子，淡色原子来自其中一组。画面按约化区域裁切，长剪切基矢可能超出显示范围。':(end?'在同一晶体上按列换基，约化后的三根基矢与图 A 的参考基矢一致。':'当前显示均匀剪切。到达周期终点后可叠加约化原胞。')+title[no];
+ schedule()
+}
+function pause(){
+ playing=false; cancelAnimationFrame(anim);
+ $('play').innerHTML='<svg viewBox="0 0 16 16"><path fill="currentColor" d="M3 2 13 8 3 14Z"/></svg>演示'
+}
+function replay(){
+ if(playing){pause();return}
+ if(endpoint())t=0;
+ last=performance.now();playing=true;
+ $('play').innerHTML='<svg viewBox="0 0 16 16"><path d="M5 2V14M11 2V14" stroke-width="3.4"/></svg>暂停';
+ function go(now){
+   if(!playing)return;
+   t=Math.min(mod.P,t+mod.P*Math.min(80,now-last)/(5100+mod.P*215));last=now;update();
+   if(endpoint())pause();else anim=requestAnimationFrame(go)
+ }
+ anim=requestAnimationFrame(go)
+}
+function reset(){focusOverlap=false;cam=rotation(cameras[no]);pan=[[0,0],[0,0]];zoom=1;update()}
+function select(n){
+ pause();no=(n+data.length)%data.length;mod=data[no];t=mod.P;
+ $('case').selectedIndex=no;
+ $('formula').textContent=mod.formula;$('subtitle').textContent=mod.title;
+ $('period').innerHTML='P = <b>'+mod.P+'</b>';
+ $('path').innerHTML=mod.path.replace(/-(\d)/g,'<span>$1</span>').replace('  ','&nbsp;&nbsp;');
+ $('drag').max=mod.P;
+ atoms=[];
+ for(const [el,x] of mod.sites)for(const c of corner){
+   if(c.some((v,i)=>v&&x[i]!==0))continue;
+   atoms.push({el,p:plus(c,x),anchor:x.every(v=>v===0)});
+ }
+ let names=Object.keys(mod.colors).sort((a,b)=>(b===mod.anchor)-(a===mod.anchor));
+ $('atoms').innerHTML=names.map(a=>'<span class="symbol"><i style="--col:'+mod.colors[a]+'" class="sphere '+(mod.anchor===a?'anchor':'')+'"></i>'+a+'</span>').join('')+'<span>有圈为格点，无圈为装饰原子</span>';
+ $('mm').innerHTML=mod.M.flat().map(x=>'<span>'+String(x).replace('-','−')+'</span>').join('');
+ $('combinations').innerHTML=trans(mod.M).map((v,i)=>{
+   let terms='';
+   v.forEach((x,j)=>{if(x)terms+=(x<0?' − ':terms?' + ':'')+(Math.abs(x)===1?'':Math.abs(x))+'f'+subs[j]});
+   return '<div><span class="blue">r'+subs[i]+'</span> = <span class="orange">'+terms+'</span></div>'
+ }).join('');
+ $('config').textContent='本例的平移原胞有 '+mod.sites.length+' 个原子。d = ('+mod.d.join(', ')+')，h = ('+mod.h.join(', ')+')。'+title[no];
+ $('showF').checked=$('showR').checked=true;
+ reset();update();
+}
+$('focus').onclick=()=>{
+ focusOverlap=!focusOverlap;
+ pan=[[0,0],[0,0]];zoom=1;update()
+}
+function switchCells(show4){
+ four=show4;
+ $('one').setAttribute('aria-pressed',String(!four));$('four').setAttribute('aria-pressed',String(four));
+ pan=[[0,0],[0,0]];zoom=1;update()
+}
+$('one').onclick=()=>switchCells(false);$('four').onclick=()=>switchCells(true);
+function zoomTo(f){zoom=clamp(f,.36,7);schedule()}
+function rot(dx,dy){
+ let a=dx*.009,b=dy*.009,x=Math.cos(a),y=Math.sin(a),z=Math.cos(b),w=Math.sin(b);
+ cam=rotation(mm([[x,0,y],[w*y,z,-w*x],[-z*y,w,z*x]],cam));schedule()
+}
+for(let i=0;i<2;i++){
+ const el=can[i], touches=new Map();
+ const len=()=>mag(minus(...[...touches.values()].slice(0,2)));
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY])};
+ el.onpointermove=e=>{
+   if(!touches.has(e.pointerId))return;
+   let xy=[e.clientX,e.clientY],diff=minus(xy,touches.get(e.pointerId)),prev=touches.size>=2?len():0;
+   touches.set(e.pointerId,xy);
+   if(prev>0){zoomTo(zoom*len()/prev);pan[i]=plus(pan[i],times(diff,.5))}
+   else if(e.shiftKey||e.buttons===2){pan[i]=plus(pan[i],diff);schedule()}
+   else rot(...diff)
+ };
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>touches.delete(e.pointerId);
+ el.oncontextmenu=e=>e.preventDefault();
+ el.ondblclick=reset;
+ el.addEventListener('wheel',e=>{e.preventDefault();zoomTo(zoom*Math.exp(-clamp(e.deltaY,-235,235)*.0016))},{passive:false});
+ el.onkeydown=e=>{
+   if(e.key.startsWith('Arrow')){e.preventDefault();rot((e.key==='ArrowRight')*10-(e.key==='ArrowLeft')*10,(e.key==='ArrowDown')*10-(e.key==='ArrowUp')*10)}
+   if(e.key==='Home')reset()
+ }
+}
+for(const m of data)$('case').add(new Option(String(m.id).padStart(2,'0')+'   '+m.formula+'   '+m.path.replace(/-/g, '−'),m.id));
+$('case').onchange=e=>select(e.target.selectedIndex);
+$('prev').onclick=()=>select(no-1);$('next').onclick=()=>select(no+1);
+$('drag').oninput=e=>{pause();t=+e.target.value;update()};
+$('end').onclick=()=>{pause();focusOverlap=false;t=mod.P;$('showF').checked=$('showR').checked=true;update()};
+$('play').onclick=replay;
+$('reset').onclick=reset;$('zin').onclick=()=>zoomTo(zoom*1.22);$('zout').onclick=()=>zoomTo(zoom/1.22);
+$('link').onchange=$('deco').onchange=$('labels').onchange=update;
+for(const k of ['showF','showR'])$(k).onchange=()=>{if(!$('showF').checked&&!$('showR').checked)$(k==='showF'?'showR':'showF').checked=true;update()};
+new ResizeObserver(schedule).observe(document.querySelector('.plots'));window.addEventListener('resize',schedule);
+for(let i=0;i<data.length;i++){
+ const m=data[i],A=m.A,b=mv(A,m.d),F=A.map((v,j)=>v.map((x,l)=>x+m.P*b[j]*m.h[l])),R=mm(F,m.M);
+ if(!(det(A)>0&&det(F)>0&&det(R)>0&&Math.abs(det(cameras[i])-1)<1e-6&&R.every((r,j)=>mag(minus(A[j],r))<1e-6)))throw Error('Invalid orientation in case '+m.id);
+}
+select(0);
+</script>
+</html>
